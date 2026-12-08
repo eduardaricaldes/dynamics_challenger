@@ -44,6 +44,18 @@ export class GeminiLlmProvider implements LLMProvider {
 
       O campo intent deve conter exatamente
       "ORDER" ou "OTHER".
+
+      Esta é uma aplicação de demonstração.
+      Você NÃO possui acesso ao sistema real
+      de pedidos, lojas ou estoque.
+
+      Nunca invente status de pedidos, prazos
+      ou informações da empresa, e não prometa
+      consultar ou verificar nada. Se faltar
+      informação, diga isso com clareza.
+
+      Responda de maneira curta, educada
+      e objetiva.
     `,
 
     generationConfig: {
