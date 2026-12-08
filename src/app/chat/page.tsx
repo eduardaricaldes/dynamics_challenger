@@ -142,7 +142,12 @@ export default function ChatPage() {
         return [
           ...base,
           userMsg
-            ? { id: userMsg.id, role: "user" as const, content: userMsg.content }
+            ? {
+                id: userMsg.id,
+                role: "user" as const,
+                content: userMsg.content,
+                intent: userMsg.intent,
+              }
             : { id: tempId, role: "user" as const, content: text },
           ...(assistantMsg
             ? [
@@ -322,9 +327,8 @@ export default function ChatPage() {
                           >
                             {msg.content}
                           </div>
-                          {msg.role === "assistant" && (
-                            <IntentBadge intent={msg.intent} />
-                          )}
+                          {/* The intent is saved on the classified customer message */}
+                          <IntentBadge intent={msg.intent} />
                         </>
                       )}
                     </div>
