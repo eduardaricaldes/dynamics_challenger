@@ -1,5 +1,7 @@
 # Dynamics Desk
 
+**English** · [Português](README.pt-BR.md)
+
 Dynamics Desk is a customer-support prototype built as a technical challenge for Dynamics Labs. It simulates a WhatsApp-style help desk: you pick a client, write as that client, and an AI agent answers and classifies every message.
 
 **End-to-end flow**
@@ -14,11 +16,11 @@ Dynamics Desk is a customer-support prototype built as a technical challenge for
 - **Clients** (`/clients`): create, edit, delete and search clients by name, email or phone. Phone numbers are unique (the API returns `409` on duplicates).
 - **AI chat** (`/chat`): reuses the client's latest conversation or starts a new one, reloads the saved history and tags each client message with its intent badge (`Pedido` = ORDER, `Outro` = OTHER).
 - **Dashboard** (`/dashboard`): total clients, total messages, `ORDER` and `OTHER` counts, new conversations per day over the last 7 days and the intent split.
-- **Swappable AI provider**: the chat use case depends only on an `LLMProvider` interface. Gemini is wired in by default and an OpenAI (Responses API) provider is ready as an alternative.
+- **Swappable AI provider**: the chat use case depends only on an `LLMProvider` interface. Gemini is wired in by default and an OpenAI (Responses API) provider is ready as an alternative. Both are told this is a demo with no access to a real order system, so they don't invent order statuses.
 - **Layered architecture**: domain, use cases, infrastructure (Supabase repositories, AI providers) and factories that wire them together. AI keys stay on the server, inside API routes.
 - **One-command local stack**: Docker Compose runs Next.js, PostgreSQL, PostgREST and an nginx gateway, and creates the schema on first start.
 
-**Stack:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Supabase (PostgreSQL), Google Gemini and Recharts. The interface is in Brazilian Portuguese.
+The interface is in Brazilian Portuguese.
 
 ---
 
@@ -71,78 +73,70 @@ An OpenAI provider (Responses API with structured output) is already implemented
 
 ---
 
-## Documentação detalhada (pt-BR)
-
-Central de atendimento ao cliente com IA — Desafio Técnico Dynamics Labs.
-
-Simula uma ferramenta de suporte estilo WhatsApp: lista de clientes, chat com IA classificando intenções e dashboard com métricas reais.
-
----
-
 ## Stack
 
-| Camada | Tecnologia |
-|--------|-----------|
+| Layer | Technology |
+|-------|-----------|
 | Framework | Next.js 16.3 (App Router) |
 | Frontend | React 19 + TypeScript + Tailwind CSS v4 |
-| Backend | Next.js API Routes (mesma aplicação) |
-| Banco de dados | Supabase (PostgreSQL) |
-| IA | Google Gemini (padrão) · OpenAI Responses API (alternativa) |
-| Gráficos | Recharts |
-| Ícones | lucide-react |
-| Validação | Zod |
+| Backend | Next.js API Routes (same application) |
+| Database | Supabase (PostgreSQL) |
+| AI | Google Gemini (default) · OpenAI Responses API (alternative) |
+| Charts | Recharts |
+| Icons | lucide-react |
+| Validation | Zod |
 
 ---
 
-## Opção A — Rodar com Docker (recomendado)
+## Option A — Run with Docker (recommended)
 
-Sobe tudo localmente: Next.js + PostgreSQL + PostgREST + nginx gateway.
+Runs everything locally: Next.js + PostgreSQL + PostgREST + nginx gateway.
 
-### Pré-requisitos
+### Prerequisites
 
-- Docker + Docker Compose instalados
-- Chave da API do Gemini (ou da OpenAI — veja "Provider de IA")
+- Docker + Docker Compose installed
+- A Gemini API key (or an OpenAI key — see "AI provider")
 
-### 1. Variáveis de ambiente
+### 1. Environment variables
 
-Exporte antes de subir:
+Export them before starting:
 
 ```bash
 export GEMINI_API_KEY=...
-export GEMINI_MODEL=gemini-3.6-flash   # opcional
+export GEMINI_MODEL=gemini-3.6-flash   # optional
 ```
 
-Ou crie um arquivo `.env` na raiz:
+Or create a `.env` file in the project root:
 
 ```env
-# Provider atual: Gemini
+# Current provider: Gemini
 GEMINI_API_KEY=...
-GEMINI_MODEL=gemini-3.6-flash         # opcional
+GEMINI_MODEL=gemini-3.6-flash         # optional
 ```
 
-O `docker-compose.yml` repassa essas variáveis ao serviço `app`. Para usar OpenAI, defina `OPENAI_API_KEY` (e, se quiser, `OPENAI_MODEL`) do mesmo jeito e troque o provider na factory (veja "Provider de IA").
+`docker-compose.yml` passes these variables to the `app` service. To use OpenAI, set `OPENAI_API_KEY` (and optionally `OPENAI_MODEL`) the same way and switch the provider in the factory (see "AI provider").
 
-### 2. Subir os containers
+### 2. Start the containers
 
 ```bash
 docker compose up --build
 ```
 
-Acesse: **http://localhost:3000**
+Open: **http://localhost:3000**
 
-O banco é criado automaticamente na primeira inicialização com o schema completo (`supabase/migrations/001_schema.sql`).
+The database is created automatically on the first start with the full schema (`supabase/migrations/001_schema.sql`).
 
-### 3. Parar / resetar banco
+### 3. Stop / reset the database
 
 ```bash
-# Parar sem apagar dados
+# Stop and keep the data
 docker compose down
 
-# Parar e apagar o banco (reset completo)
+# Stop and delete the database (full reset)
 docker compose down -v
 ```
 
-### Arquitetura dos containers
+### Container architecture
 
 ```
 browser → localhost:3000 (Next.js dev)
@@ -156,18 +150,18 @@ browser → localhost:3000 (Next.js dev)
 
 ---
 
-## Opção B — Rodar com Supabase Cloud
+## Option B — Run with Supabase Cloud
 
-### 1. Criar projeto no Supabase
+### 1. Create a Supabase project
 
-Acesse [supabase.com](https://supabase.com), crie um projeto e aguarde o provisionamento.
+Go to [supabase.com](https://supabase.com), create a project and wait for it to be provisioned.
 
-### 2. Criar o schema
+### 2. Create the schema
 
-No **SQL Editor** do painel do Supabase, execute:
+In the Supabase dashboard **SQL Editor**, run:
 
 ```sql
--- Tabelas
+-- Tables
 CREATE TABLE IF NOT EXISTS clients (
   id         UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
   name       TEXT        NOT NULL,
@@ -192,13 +186,13 @@ CREATE TABLE IF NOT EXISTS messages (
   created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- Desabilitar RLS (desenvolvimento)
+-- Disable RLS (development)
 ALTER TABLE clients       DISABLE ROW LEVEL SECURITY;
 ALTER TABLE conversations DISABLE ROW LEVEL SECURITY;
 ALTER TABLE messages      DISABLE ROW LEVEL SECURITY;
 ```
 
-> Se já existirem clientes com telefone duplicado, execute a migration de deduplicação antes de adicionar a constraint:
+> If clients with duplicate phone numbers already exist, run this deduplication migration before adding the constraint:
 >
 > ```sql
 > DO $$
@@ -225,143 +219,143 @@ ALTER TABLE messages      DISABLE ROW LEVEL SECURITY;
 > ALTER TABLE clients ADD CONSTRAINT clients_phone_unique UNIQUE (phone);
 > ```
 
-### 3. Obter as credenciais
+### 3. Get the credentials
 
-No painel do Supabase: **Project Settings → API**
+In the Supabase dashboard: **Project Settings → API**
 
-| Campo | Onde encontrar |
+| Variable | Where to find it |
 |-------|---------------|
 | `NEXT_PUBLIC_SUPABASE_URL` | Project URL |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `anon` `public` key |
 
-### 4. Instalar dependências
+### 4. Install dependencies
 
 ```bash
 npm install
 ```
 
-### 5. Configurar variáveis de ambiente
+### 5. Configure environment variables
 
-Crie `.env.local` na raiz:
+Create `.env.local` in the project root:
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=https://xxxx.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=eyJhbGci...
 
-# Provider de IA atual: Gemini
+# Current AI provider: Gemini
 GEMINI_API_KEY=...
-GEMINI_MODEL=...          # opcional — padrão: gemini-3.6-flash
+GEMINI_MODEL=...          # optional — default: gemini-3.6-flash
 
-# Para usar OpenAI em vez de Gemini, veja a seção "Provider de IA"
+# To use OpenAI instead of Gemini, see "AI provider"
 # OPENAI_API_KEY=...
 # OPENAI_MODEL=...
 ```
 
-### 6. Rodar
+### 6. Run
 
 ```bash
 npm run dev
 ```
 
-Acesse: **http://localhost:3000**
+Open: **http://localhost:3000**
 
 ---
 
-## Funcionalidades
+## Features
 
 ### Dashboard (`/dashboard`)
-- Total de clientes cadastrados
-- Total de mensagens atendidas
-- Contagem de intenções ORDER (pedidos) e OTHER (outros)
-- Gráfico de área: atendimentos por dia nos últimos 7 dias
-- PieChart: distribuição de intenções
+- Total registered clients
+- Total messages handled
+- Count of ORDER (orders) and OTHER (other subjects) intents
+- Area chart: conversations per day over the last 7 days
+- Pie chart: intent distribution
 
-### Clientes (`/clients`)
-- Listagem com busca por nome, e-mail ou telefone
-- Avatar com iniciais e cor determinística por nome
-- Criar, editar e remover clientes
-- Telefone único por cliente (409 se duplicado)
-- Skeleton loading e empty states
+### Clients (`/clients`)
+- List with search by name, email or phone
+- Avatar with initials and a deterministic color per name
+- Create, edit and delete clients
+- Unique phone per client (409 on duplicates)
+- Skeleton loading and empty states
 
 ### Chat (`/chat`)
-- Lista de clientes à esquerda com busca
-- Ao selecionar um cliente, reutiliza conversa existente ou cria uma nova
-- Histórico de mensagens carregado do banco ao abrir
-- Cada mensagem do cliente recebe o badge da intenção classificada pela IA: **Pedido** (ORDER) ou **Outro** (OTHER)
-- Enter para enviar, Shift+Enter para quebrar linha
-- Layout responsivo: mobile mostra lista ou chat alternadamente
+- Client list on the left with search
+- Selecting a client reuses the existing conversation or creates a new one
+- Message history loaded from the database when the chat opens
+- Each client message gets the badge of the intent classified by the AI: **Pedido** (ORDER) or **Outro** (OTHER)
+- Enter to send, Shift+Enter for a new line
+- Responsive layout: on mobile, the list and the chat are shown one at a time
 
 ---
 
-## Arquitetura
+## Architecture
 
 ```
 src/
 ├── app/
 │   ├── api/
-│   │   ├── clients/            # CRUD de clientes
+│   │   ├── clients/            # Client CRUD
 │   │   ├── chat/
-│   │   │   ├── start/          # POST — inicia ou reutiliza conversa
-│   │   │   ├── messages/       # POST — envia mensagem, retorna resposta IA
-│   │   │   └── conversations/  # GET  — histórico de conversa
-│   │   └── dashboard/          # GET  — métricas e dados dos gráficos
+│   │   │   ├── start/          # POST — starts or reuses a conversation
+│   │   │   ├── messages/       # POST — sends a message, returns the AI reply
+│   │   │   └── conversations/  # GET  — conversation history
+│   │   └── dashboard/          # GET  — metrics and chart data
 │   ├── chat/
 │   ├── clients/
 │   └── dashboard/
-├── domain/                     # Entidades e interfaces (sem deps externas)
-├── application/                # Casos de uso + erros de domínio
+├── domain/                     # Entities and interfaces (no external deps)
+├── application/                # Use cases + domain errors
 ├── infrastructure/             # Supabase repositories + Gemini/OpenAI providers
-├── main/factories/             # Composição de dependências
-├── presentation/presenters/    # Serialização HTTP
-├── services/                   # Serviços do lado cliente (chamam /api)
-├── components/                 # Componentes React
-└── types/                      # Tipos compartilhados
+├── main/factories/             # Dependency wiring
+├── presentation/presenters/    # HTTP serialization
+├── services/                   # Client-side services (call /api)
+├── components/                 # React components
+└── types/                      # Shared types
 ```
 
 ---
 
 ## API
 
-| Método | Endpoint | Descrição |
+| Method | Endpoint | Description |
 |--------|----------|-----------|
-| GET | `/api/clients` | Lista todos os clientes |
-| POST | `/api/clients` | Cria cliente (409 se telefone duplicado) |
-| GET | `/api/clients/:id` | Busca cliente por ID |
-| PUT | `/api/clients/:id` | Atualiza cliente (409 se telefone duplicado) |
-| DELETE | `/api/clients/:id` | Remove cliente |
-| POST | `/api/chat/start` | Inicia ou reutiliza conversa pelo telefone |
-| POST | `/api/chat/messages` | Envia mensagem e obtém resposta da IA |
-| GET | `/api/chat/conversations/:id` | Histórico de uma conversa |
-| GET | `/api/dashboard` | Métricas e dados dos gráficos |
+| GET | `/api/clients` | Lists all clients |
+| POST | `/api/clients` | Creates a client (409 on duplicate phone) |
+| GET | `/api/clients/:id` | Finds a client by ID |
+| PUT | `/api/clients/:id` | Updates a client (409 on duplicate phone) |
+| DELETE | `/api/clients/:id` | Deletes a client |
+| POST | `/api/chat/start` | Starts or reuses a conversation by phone |
+| POST | `/api/chat/messages` | Sends a message and gets the AI reply |
+| GET | `/api/chat/conversations/:id` | Conversation history |
+| GET | `/api/dashboard` | Metrics and chart data |
 
 ---
 
-## Provider de IA
+## AI provider
 
-O projeto implementa dois providers de LLM, ambos seguindo o contrato `LLMProvider`:
+The project implements two LLM providers, both following the `LLMProvider` contract:
 
 ```
 SendMessageUseCase
         ↓
     LLMProvider (interface)
         ↑
-GeminiLlmProvider   ←  provider atual
-OpenAILLMProvider   ←  alternativa disponível
+GeminiLlmProvider   ←  current provider
+OpenAILLMProvider   ←  available alternative
 ```
 
-`SendMessageUseCase` não depende diretamente de Gemini nem de OpenAI — depende apenas da interface `LLMProvider`. A implementação concreta é escolhida na factory:
+`SendMessageUseCase` doesn't depend on Gemini or OpenAI directly — only on the `LLMProvider` interface. The concrete implementation is chosen in the factory:
 
 ```
 src/main/factories/chat/send-message.ts
 ```
 
-Isso permite trocar o provider sem tocar na regra de negócio do chat.
+This lets you switch providers without touching the chat business rules.
 
 ---
 
-### Provider atual — Gemini
+### Current provider — Gemini
 
-O projeto está configurado com Gemini:
+The project is configured with Gemini:
 
 ```ts
 // src/main/factories/chat/send-message.ts
@@ -370,18 +364,18 @@ import { GeminiLlmProvider } from "@/infrastructure/ia/gemini-llm-provider";
 const llmProvider = new GeminiLlmProvider();
 ```
 
-Variáveis de ambiente necessárias:
+Required environment variables:
 
 ```env
 GEMINI_API_KEY=...
-GEMINI_MODEL=...          # opcional — padrão: gemini-3.6-flash
+GEMINI_MODEL=...          # optional — default: gemini-3.6-flash
 ```
 
 ---
 
-### Alternativa — OpenAI
+### Alternative — OpenAI
 
-Para usar OpenAI, edite apenas a factory acima:
+To use OpenAI, edit only the factory above:
 
 ```ts
 // src/main/factories/chat/send-message.ts
@@ -390,33 +384,33 @@ import { OpenAILLMProvider } from "@/infrastructure/ia/openai-llm-provider";
 const llmProvider = new OpenAILLMProvider();
 ```
 
-E configure as variáveis correspondentes:
+And set the matching variables:
 
 ```env
 OPENAI_API_KEY=...
-OPENAI_MODEL=...          # opcional — padrão: gpt-5.6
+OPENAI_MODEL=...          # optional — default: gpt-5.6
 ```
 
-No Docker, coloque essas variáveis no `.env` da raiz (ou exporte na shell): o `docker-compose.yml` já as repassa ao serviço `app`.
+With Docker, put these variables in the root `.env` (or export them in your shell): `docker-compose.yml` already passes them to the `app` service.
 
-Nenhum outro arquivo precisa ser alterado.
+No other file needs to change.
 
 ---
 
-## Segurança
+## Security
 
-- Chaves de IA existem apenas no servidor — nunca em variáveis `NEXT_PUBLIC_`
-- Toda comunicação com a LLM ocorre nas API Routes (servidor)
-- Nenhum segredo é exposto ao cliente
-- Arquivos `.env*` ficam fora do Git (`.gitignore`) e do contexto de build do Docker (`.dockerignore`)
+- AI keys exist only on the server — never in `NEXT_PUBLIC_` variables
+- All LLM communication happens in API Routes (server-side)
+- No secret is exposed to the browser
+- `.env*` files stay out of Git (`.gitignore`) and out of the Docker build context (`.dockerignore`)
 
 ---
 
 ## Scripts
 
 ```bash
-npm run dev      # Servidor de desenvolvimento
-npm run build    # Build de produção
-npm run start    # Servidor de produção
-npm run lint     # Lint com ESLint
+npm run dev      # Development server
+npm run build    # Production build
+npm run start    # Production server
+npm run lint     # Lint with ESLint
 ```
