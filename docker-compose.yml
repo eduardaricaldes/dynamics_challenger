@@ -54,10 +54,15 @@ services:
       NEXT_PUBLIC_SUPABASE_URL:              http://gateway:8000
       # Anon key padrão do Supabase demo (role: anon, exp: 2032)
       # assinada com o JWT_SECRET acima
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:  eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRFA0NiK7W9oNBkdZDBpCtQgxnNGanNd7-DecFJDpwY
-      # OpenAI — passe via .env ou export na shell
-      OPENAI_API_KEY:  ${OPENAI_API_KEY}
-      OPENAI_MODEL:    ${OPENAI_MODEL:-gpt-4o-mini}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:  eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0
+      # IA — passe as chaves via .env na raiz ou export na shell.
+      # Modelo vazio = padrão do provider no código.
+      # Provider ativo: Gemini (src/main/factories/chat/send-message.ts)
+      GEMINI_API_KEY:  ${GEMINI_API_KEY:-}
+      GEMINI_MODEL:    ${GEMINI_MODEL:-}
+      # Alternativa: OpenAI (troque o provider na factory acima)
+      OPENAI_API_KEY:  ${OPENAI_API_KEY:-}
+      OPENAI_MODEL:    ${OPENAI_MODEL:-}
     volumes:
       - .:/app
       - /app/node_modules   # preserva node_modules do container

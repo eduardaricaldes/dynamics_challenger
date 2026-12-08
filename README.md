@@ -1,5 +1,78 @@
 # Dynamics Desk
 
+Dynamics Desk is a customer-support prototype built as a technical challenge for Dynamics Labs. It simulates a WhatsApp-style help desk: you pick a client, write as that client, and an AI agent answers and classifies every message.
+
+**End-to-end flow**
+
+1. A client message is sent from the chat (`POST /api/chat/messages`).
+2. Google Gemini generates the reply and classifies the message as `ORDER` (orders, delivery, tracking, status) or `OTHER`, in a single structured JSON response.
+3. The client message, with its intent, and the AI reply are saved in PostgreSQL (Supabase), so the history comes back when the conversation is reopened.
+4. The dashboard reads the saved classifications to count `ORDER` and `OTHER` messages, next to the client and message totals and a 7-day conversation chart.
+
+**Features (confirmed in the code)**
+
+- **Clients** (`/clients`): create, edit, delete and search clients by name, email or phone. Phone numbers are unique (the API returns `409` on duplicates).
+- **AI chat** (`/chat`): reuses the client's latest conversation or starts a new one, reloads the saved history and tags each client message with its intent badge (`Pedido` = ORDER, `Outro` = OTHER).
+- **Dashboard** (`/dashboard`): total clients, total messages, `ORDER` and `OTHER` counts, new conversations per day over the last 7 days and the intent split.
+- **Swappable AI provider**: the chat use case depends only on an `LLMProvider` interface. Gemini is wired in by default and an OpenAI (Responses API) provider is ready as an alternative.
+- **Layered architecture**: domain, use cases, infrastructure (Supabase repositories, AI providers) and factories that wire them together. AI keys stay on the server, inside API routes.
+- **One-command local stack**: Docker Compose runs Next.js, PostgreSQL, PostgREST and an nginx gateway, and creates the schema on first start.
+
+**Stack:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Supabase (PostgreSQL), Google Gemini and Recharts. The interface is in Brazilian Portuguese.
+
+---
+
+## Run the demo
+
+**Requirements:** Docker with Docker Compose, a [Google Gemini API key](https://aistudio.google.com/apikey), and free ports `3000`, `8000` and `5432`.
+
+1. **Configure `GEMINI_API_KEY`.** Create a `.env` file in the project root. Docker Compose reads it and passes the key to the `app` service; the file is git-ignored.
+
+   ```env
+   GEMINI_API_KEY=your-gemini-api-key
+   # GEMINI_MODEL=gemini-3.6-flash   # optional, this is the default
+   ```
+
+   Exporting the variable in your shell also works: `export GEMINI_API_KEY=your-gemini-api-key`.
+
+2. **Start the stack.**
+
+   ```bash
+   docker compose up --build
+   ```
+
+   Open **http://localhost:3000** when the app is up (the first page can take a few seconds to compile). The database starts empty and its schema is created automatically.
+
+3. **Create a fictional client.** Go to **Clientes** → **Novo cliente**, enter `Ana Demo`, `ana.demo@example.com` and `+55 48 90000-0001`, then click **Salvar**.
+
+4. **Send a message about an order.** Go to **Chat**, select *Ana Demo* and send:
+
+   > Hi! My order #4521 hasn't arrived yet. Can you check the delivery status?
+
+   Gemini replies, and your message gets the **Pedido** badge (`ORDER`).
+
+5. **Send a message about something else.**
+
+   > Do you have a physical store in Florianópolis?
+
+   This one gets the **Outro** badge (`OTHER`). Reload the page and select *Ana Demo* again: the conversation comes back from the database.
+
+6. **Check the dashboard.** Go to **Início**. After these two messages it shows 1 client, 4 messages (2 from the client and 2 AI replies), 1 `ORDER` (*Sobre pedidos*), 1 `OTHER` (*Outro assunto*), today's point at 1 on the 7-day chart and the intent split in the pie chart.
+
+Stop with `docker compose down`; add `-v` to also delete the database.
+
+### Use OpenAI instead of Gemini
+
+An OpenAI provider (Responses API with structured output) is already implemented. To switch:
+
+1. In `src/main/factories/chat/send-message.ts`, import `OpenAILLMProvider` from `@/infrastructure/ia/openai-llm-provider` and use `new OpenAILLMProvider()` instead of `new GeminiLlmProvider()`.
+2. Add `OPENAI_API_KEY` to `.env` (and optionally `OPENAI_MODEL`; the default is `gpt-5.6`). Docker Compose already passes both variables to the `app` service.
+3. Run `docker compose up --build` again.
+
+---
+
+## Documentação detalhada (pt-BR)
+
 Central de atendimento ao cliente com IA — Desafio Técnico Dynamics Labs.
 
 Simula uma ferramenta de suporte estilo WhatsApp: lista de clientes, chat com IA classificando intenções e dashboard com métricas reais.
@@ -14,7 +87,7 @@ Simula uma ferramenta de suporte estilo WhatsApp: lista de clientes, chat com IA
 | Frontend | React 19 + TypeScript + Tailwind CSS v4 |
 | Backend | Next.js API Routes (mesma aplicação) |
 | Banco de dados | Supabase (PostgreSQL) |
-| IA | OpenAI Responses API |
+| IA | Google Gemini (padrão) · OpenAI Responses API (alternativa) |
 | Gráficos | Recharts |
 | Ícones | lucide-react |
 | Validação | Zod |
@@ -28,7 +101,7 @@ Sobe tudo localmente: Next.js + PostgreSQL + PostgREST + nginx gateway.
 ### Pré-requisitos
 
 - Docker + Docker Compose instalados
-- Chave da OpenAI
+- Chave da API do Gemini (ou da OpenAI — veja "Provider de IA")
 
 ### 1. Variáveis de ambiente
 
@@ -46,6 +119,8 @@ Ou crie um arquivo `.env` na raiz:
 GEMINI_API_KEY=...
 GEMINI_MODEL=gemini-3.6-flash         # opcional
 ```
+
+O `docker-compose.yml` repassa essas variáveis ao serviço `app`. Para usar OpenAI, defina `OPENAI_API_KEY` (e, se quiser, `OPENAI_MODEL`) do mesmo jeito e troque o provider na factory (veja "Provider de IA").
 
 ### 2. Subir os containers
 
@@ -212,7 +287,7 @@ Acesse: **http://localhost:3000**
 - Lista de clientes à esquerda com busca
 - Ao selecionar um cliente, reutiliza conversa existente ou cria uma nova
 - Histórico de mensagens carregado do banco ao abrir
-- Respostas da IA com badge de intenção: **Pedido** (ORDER) ou **Outro** (OTHER)
+- Cada mensagem do cliente recebe o badge da intenção classificada pela IA: **Pedido** (ORDER) ou **Outro** (OTHER)
 - Enter para enviar, Shift+Enter para quebrar linha
 - Layout responsivo: mobile mostra lista ou chat alternadamente
 
@@ -235,7 +310,7 @@ src/
 │   └── dashboard/
 ├── domain/                     # Entidades e interfaces (sem deps externas)
 ├── application/                # Casos de uso + erros de domínio
-├── infrastructure/             # Supabase repositories + OpenAI provider
+├── infrastructure/             # Supabase repositories + Gemini/OpenAI providers
 ├── main/factories/             # Composição de dependências
 ├── presentation/presenters/    # Serialização HTTP
 ├── services/                   # Serviços do lado cliente (chamam /api)
@@ -322,6 +397,8 @@ OPENAI_API_KEY=...
 OPENAI_MODEL=...          # opcional — padrão: gpt-5.6
 ```
 
+No Docker, coloque essas variáveis no `.env` da raiz (ou exporte na shell): o `docker-compose.yml` já as repassa ao serviço `app`.
+
 Nenhum outro arquivo precisa ser alterado.
 
 ---
@@ -331,6 +408,7 @@ Nenhum outro arquivo precisa ser alterado.
 - Chaves de IA existem apenas no servidor — nunca em variáveis `NEXT_PUBLIC_`
 - Toda comunicação com a LLM ocorre nas API Routes (servidor)
 - Nenhum segredo é exposto ao cliente
+- Arquivos `.env*` ficam fora do Git (`.gitignore`) e do contexto de build do Docker (`.dockerignore`)
 
 ---
 

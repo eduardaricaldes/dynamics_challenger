@@ -1,5 +1,10 @@
 node_modules
 .next
-.env.local
 .git
 *.md
+
+# Arquivos de ambiente (chaves) nunca entram no contexto de build
+.env
+.env.*
+**/.env
+**/.env.*
